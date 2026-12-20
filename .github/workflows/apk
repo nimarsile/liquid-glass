@@ -1,0 +1,38 @@
+name: Build GlassProto
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.14.3'
+      - name: Build debug APK
+        run: gradle assembleDebug --stacktrace
+      - name: Rename APK
+        run: cp app/build/outputs/apk/debug/app-debug.apk GlassProto.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: GlassProto
+          path: GlassProto.apk
+      - name: Publish APK to apk branch
+        run: |
+          git config user.name "github-actions"
+          git config user.email "actions@github.com"
+          cp GlassProto.apk /tmp/GlassProto.apk
+          git checkout --orphan apk-out
+          git rm -rf . >/dev/null 2>&1 || true
+          cp /tmp/GlassProto.apk GlassProto.apk
+          git add -f GlassProto.apk
+          git commit -m "GlassProto CI APK"
+          git push -f origin apk-out
